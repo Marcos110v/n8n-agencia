@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#16a34a" />
+<title>MiDespensa IA</title>
+<style>
+  :root{
+    --green:#16a34a; --green-d:#15803d; --green-l:#dcfce7;
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --bg:#f1f5f9; --card:#ffffff; --card-2:#f8fafc;
+    --amber:#f59e0b; --amber-l:#fef3c7;
+    --red:#ef4444; --red-l:#fee2e2;
+    --blue:#3b82f6; --blue-l:#dbeafe;
+    --violet:#8b5cf6; --violet-l:#ede9fe;
+    --radius:18px; --shadow:0 4px 16px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink);
+    max-width:520px; margin:0 auto; min-height:100vh;
+    padding-bottom:88px; position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4,p{margin:0}
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  input,select{font-family:inherit;font-size:16px}
+
+  /* Header */
+  .app-header{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(135deg,var(--green),var(--green-d));
+    color:#fff;padding:18px 18px 16px;
+    border-bottom-left-radius:22px;border-bottom-right-radius:22px;
+    box-shadow:0 6px 20px rgba(21,128,61,.25);
+  }
+  .app-header .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .logo{font-size:26px;line-height:1}
+  .brand h1{font-size:19px;font-weight:800;letter-spacing:-.3px}
+  .brand small{display:block;font-size:11px;opacity:.85;font-weight:500}
+  .plan-badge{
+    font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;
+    background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;gap:5px;
+  }
+  .plan-badge.premium{background:#fff;color:var(--green-d)}
+
+  /* Screens */
+  .screen{display:none;padding:16px 14px 10px;animation:fade .25s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .section-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:18px 4px 8px;display:flex;align-items:center;gap:6px}
+
+  /* Cards */
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px;position:relative;overflow:hidden}
+  .stat .ico{font-size:20px}
+  .stat .val{font-size:24px;font-weight:800;margin-top:6px;letter-spacing:-.5px}
+  .stat .lbl{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  .stat.week{background:linear-gradient(135deg,#ffffff,#f0fdf4)}
+
+  /* Budget */
+  .budget-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .budget-head .t{font-size:14px;font-weight:700}
+  .budget-nums{font-size:12px;color:var(--muted);font-weight:600}
+  .bar{height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+  .bar > span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--green),#4ade80);transition:width .5s ease}
+  .bar.warn > span{background:linear-gradient(90deg,var(--amber),#fbbf24)}
+  .bar.over > span{background:linear-gradient(90deg,var(--red),#f87171)}
+  .budget-foot{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:700}
+  .budget-foot .ok{color:var(--green-d)} .budget-foot .bad{color:var(--red)}
+
+  /* Buttons */
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:14px;font-size:15px;font-weight:700;transition:transform .08s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(22,163,74,.28)}
+  .btn.secondary{background:var(--violet-l);color:var(--violet)}
+  .btn.ghost{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+  .btn.small{padding:11px;font-size:13px}
+  .btn-row{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px}
+
+  /* Product cards / list */
+  .prod{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px;transition:opacity .2s}
+  .prod .check{
+    width:26px;height:26px;border-radius:50%;border:2.5px solid var(--line);
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;background:transparent;transition:.2s;
+  }
+  .prod.done .check{background:var(--green);border-color:var(--green)}
+  .prod.done .p-name{text-decoration:line-through;color:var(--muted)}
+  .prod.done{opacity:.72}
+  .p-emoji{font-size:22px;width:30px;text-align:center;flex-shrink:0}
+  .p-main{flex:1;min-width:0}
+  .p-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+  .p-meta .chip{background:var(--card-2);border-radius:6px;padding:1px 7px;font-weight:600}
+  .p-price{text-align:right;flex-shrink:0}
+  .p-price .amt{font-size:15px;font-weight:800}
+  .p-price .unit{font-size:11px;color:var(--muted)}
+  .p-actions{display:flex;gap:4px;margin-left:2px}
+  .icon-btn{width:32px;height:32px;border-radius:9px;background:var(--card-2);display:flex;align-items:center;justify-content:center;font-size:15px}
+  .icon-btn:active{background:var(--line)}
+
+  .empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:14px}
+  .empty .big{font-size:40px;display:block;margin-bottom:8px}
+
+  /* Sticky list summary */
+  .list-summary{
+    position:sticky;bottom:76px;z-index:15;background:var(--card);border-radius:16px;
+    box-shadow:0 -2px 20px rgba(15,23,42,.10);padding:12px 14px;margin-top:10px;
+    border:1px solid var(--line);
+  }
+  .summary-nums{display:flex;justify-content:space-between;margin-bottom:10px}
+  .summary-nums .b{font-size:11px;color:var(--muted);font-weight:600}
+  .summary-nums .v{font-size:18px;font-weight:800}
+  .summary-nums .v.est{color:var(--muted)}
+
+  /* Suggestions */
+  .sug{background:linear-gradient(135deg,#fff,var(--amber-l));border-radius:16px;box-shadow:var(--shadow);padding:14px;margin-bottom:10px;border:1px solid #fde68a}
+  .sug .txt{font-size:14px;line-height:1.4}
+  .sug .txt b{color:var(--amber)}
+  .sug-actions{display:flex;gap:8px;margin-top:11px}
+  .sug-actions .btn{padding:10px}
+  .btn.mini{width:auto;flex:1}
+  .btn.mini.add{background:var(--green);color:#fff}
+  .btn.mini.no{background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+
+  /* History */
+  .hist-item{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px;margin-bottom:10px}
+  .hist-top{display:flex;justify-content:space-between;align-items:center}
+  .hist-date{font-size:14px;font-weight:700}
+  .hist-sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .hist-total{font-size:17px;font-weight:800;color:var(--green-d)}
+  .hist-items{margin-top:9px;font-size:12px;color:var(--muted);line-height:1.6}
+
+  .rank{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .rank:last-child{border-bottom:none}
+  .rank .n{width:24px;height:24px;border-radius:8px;background:var(--green-l);color:var(--green-d);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .rank .rn{flex:1;font-size:14px;font-weight:600}
+  .rank .rm{font-size:11px;color:var(--muted)}
+  .trend{font-size:12px;font-weight:700;padding:2px 8px;border-radius:7px}
+  .trend.up{background:var(--red-l);color:var(--red)}
+  .trend.down{background:var(--green-l);color:var(--green-d)}
+  .trend.flat{background:var(--card-2);color:var(--muted)}
+
+  /* Bottom nav */
+  .nav{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;
+    background:var(--card);border-top:1px solid var(--line);
+    display:grid;grid-template-columns:repeat(3,1fr);z-index:30;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    box-shadow:0 -4px 20px rgba(15,23,42,.06);
+  }
+  .nav button{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:11px;font-weight:600;padding:4px}
+  .nav button .ni{font-size:21px;transition:transform .15s}
+  .nav button.active{color:var(--green)}
+  .nav button.active .ni{transform:translateY(-2px) scale(1.1)}
+  .nav .pill{width:5px;height:5px;border-radius:50%;background:transparent;margin-top:1px}
+  .nav button.active .pill{background:var(--green)}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
+  .overlay.open{display:flex}
+  .sheet{
+    background:var(--card);width:100%;max-width:520px;border-top-left-radius:24px;border-top-right-radius:24px;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;
+    animation:slideup .28s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes slideup{from{transform:translateY(100%)}to{transform:none}}
+  .sheet h3{font-size:18px;font-weight:800;margin-bottom:2px}
+  .sheet .sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+  .grab{width:40px;height:4px;background:var(--line);border-radius:99px;margin:0 auto 14px}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .field input,.field select{width:100%;padding:13px;border:1.5px solid var(--line);border-radius:12px;background:var(--card-2);outline:none;transition:.15s}
+  .field input:focus,.field select:focus{border-color:var(--green);background:#fff}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cat-pick{display:flex;gap:7px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch}
+  .cat-pick button{flex-shrink:0;padding:9px 12px;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;border:1.5px solid transparent}
+  .cat-pick button.sel{background:var(--green-l);border-color:var(--green);color:var(--green-d)}
+  .sheet-actions{display:flex;gap:10px;margin-top:8px}
+
+  /* Prep list rows in modal */
+  .prep-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .prep-row:last-child{border-bottom:none}
+  .prep-row .pe{font-size:20px}
+  .prep-row .pn{flex:1}
+  .prep-row .pn .nm{font-size:14px;font-weight:700}
+  .prep-row .pn .rs{font-size:11px;color:var(--muted)}
+  .prep-row .qty{width:52px;padding:7px;border:1.5px solid var(--line);border-radius:9px;text-align:center;font-weight:700}
+  .prep-row .rm{color:var(--red);font-size:18px;padding:4px 8px}
+
+  .toast{
+    position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;
+    z-index:80;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:nowrap
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .premium-lock{opacity:.6;position:relative}
+  .lock-note{font-size:12px;color:var(--violet);font-weight:700;background:var(--violet-l);padding:9px 12px;border-radius:11px;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+  .tier{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .tier.pro{border-color:var(--violet);background:linear-gradient(135deg,#fff,var(--violet-l))}
+  .tier h4{font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .tier ul{margin:9px 0 0;padding-left:18px;font-size:13px;color:var(--muted);line-height:1.7}
+  .tier .price{font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="row">
+    <div class="brand">
+      <span class="logo">🛒</span>
+      <div>
+        <h1>MiDespensa IA</h1>
+        <small>Sé qué tengo · qué necesito · cuánto gasto</small>
+      </div>
+    </div>
+    <button class="plan-badge" id="planBadge" onclick="togglePremium()">
+      <span id="planIco">✨</span><span id="planTxt">Free</span>
+    </button>
+  </div>
+</header>
+
+<!-- ============ PANTALLA 1: MI COCINA ============ -->
+<main id="scr-cocina" class="screen active">
+  <div class="section-title">📊 Resumen de gastos</div>
+  <div class="stat-grid">
+    <div class="stat week">
+      <div class="ico">📅</div>
+      <div class="val" id="s-week">$0</div>
+      <div class="lbl">Gasto de esta semana</div>
+    </div>
+    <div class="stat">
+      <div class="ico">🗓️</div>
+      <div class="val" id="s-month">$0</div>
+      <div class="lbl">Gasto del mes</div>
+    </div>
+    <div class="stat">
+      <div class="ico">📦</div>
+      <div class="val" id="s-count">0</div>
+      <div class="lbl">Productos comprados</div>
+    </div>
+    <div class="stat">
+      <div class="ico">🧾</div>
+      <div class="val" id="s-trips">0</div>
+      <div class="lbl">Compras registradas</div>
+    </div>
+  </div>
+
+  <div class="section-title">💰 Presupuesto del mes</div>
+  <div class="card" id="budgetCard" onclick="openBudget()"></div>
+
+  <div class="section-title">⚠️ Posiblemente por acabarse</div>
+  <div id="runningLow"></div>
+
+  <div class="section-title">🛍️ Próxima compra</div>
+  <div class="card" id="nextPurchaseCard"></div>
+
+  <div class="btn-row" style="margin-top:16px">
+    <button class="btn primary" onclick="go('lista'); openProductSheet()">➕ Agregar compra</button>
+    <button class="btn secondary" onclick="prepareNextPurchase()">🤖 Preparar mi próxima compra</button>
+  </div>
+  <div style="height:14px"></div>
+</main>
+
+<!-- ============ PANTALLA 2: LISTA DE COMPRAS ============ -->
+<main id="scr-lista" class="screen">
+  <div class="section-title" style="justify-content:space-between">
+    <span>🛒 Lista de compras</span>
+    <button class="icon-btn" title="Vaciar lista" onclick="clearList()">🗑️</button>
+  </div>
+
+  <div id="smartSuggest"></div>
+
+  <button class="btn primary" onclick="openProductSheet()" style="margin-bottom:6px">➕ Agregar producto</button>
+
+  <div id="listContainer" style="margin-top:12px"></div>
+
+  <div class="list-summary" id="listSummary" style="display:none">
+    <div class="summary-nums">
+      <div>
+        <div class="b">Gasto estimado</div>
+        <div class="v est" id="estTotal">$0</div>
+      </div>
+      <div style="text-align:right">
+        <div class="b">Gasto real (comprado)</div>
+        <div class="v" id="realTotal">$0</div>
+      </div>
+    </div>
+    <button class="btn primary small" onclick="finishPurchase()">✅ Finalizar y guardar compra</button>
+  </div>
+  <div style="height:14px"></div>
+</main>
+
+<!-- ============ PANTALLA 3: HISTORIAL Y DESPENSA ============ -->
+<main id="scr-historial" class="screen">
+  <div class="section-title">📈 Tus gastos</div>
+  <div class="stat-grid">
+    <div class="stat"><div class="ico">📅</div><div class="val" id="h-week">$0</div><div class="lbl">Esta semana</div></div>
+    <div class="stat"><div class="ico">🗓️</div><div class="val" id="h-month">$0</div><div class="lbl">Este mes</div></div>
+  </div>
+
+  <div class="section-title">🧠 Despensa: productos que probablemente hacen falta</div>
+  <div id="pantryNeeds"></div>
+
+  <div class="section-title">🏆 Productos más comprados</div>
+  <div class="card" id="topProducts"></div>
+
+  <div class="section-title">💹 Evolución de precios</div>
+  <div class="card" id="priceEvolution"></div>
+
+  <div class="section-title">🧾 Compras anteriores</div>
+  <div id="historyList"></div>
+  <div style="height:14px"></div>
+</main>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav class="nav">
+  <button id="nav-cocina" class="active" onclick="go('cocina')"><span class="ni">🏠</span>Mi Cocina<span class="pill"></span></button>
+  <button id="nav-lista" onclick="go('lista')"><span class="ni">🛒</span>Lista<span class="pill"></span></button>
+  <button id="nav-historial" onclick="go('historial')"><span class="ni">📊</span>Historial<span class="pill"></span></button>
+</nav>
+
+<!-- ============ MODAL: PRODUCTO ============ -->
+<div class="overlay" id="ov-product">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="prodSheetTitle">Agregar producto</h3>
+    <p class="sub">Registra qué comprar, cuánto y a qué precio.</p>
+    <div class="field">
+      <label>Producto</label>
+      <input id="f-name" type="text" placeholder="Ej: Leche, Arroz, Manzanas..." autocomplete="off" />
+    </div>
+    <div class="field">
+      <label>Categoría</label>
+      <div class="cat-pick" id="catPick"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label>Cantidad</label><input id="f-qty" type="number" min="1" step="1" value="1" /></div>
+      <div class="field"><label>Precio (unidad)</label><input id="f-price" type="number" min="0" step="0.01" placeholder="0.00" /></div>
+    </div>
+    <div class="field">
+      <label>Supermercado</label>
+      <input id="f-market" type="text" placeholder="Ej: Mercadona, Walmart..." autocomplete="off" list="marketList" />
+      <datalist id="marketList"></datalist>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" onclick="closeSheet('ov-product')">Cancelar</button>
+      <button class="btn primary" id="saveProdBtn" onclick="saveProduct()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PRESUPUESTO ============ -->
+<div class="overlay" id="ov-budget">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>Presupuesto mensual</h3>
+    <p class="sub">Define cuánto quieres gastar en supermercado este mes.</p>
+    <div class="field">
+      <label>Presupuesto ($)</label>
+      <input id="f-budget" type="number" min="0" step="1" placeholder="300" />
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" onclick="closeSheet('ov-budget')">Cancelar</button>
+      <button class="btn primary" onclick="saveBudget()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PREPARAR PRÓXIMA COMPRA ============ -->
+<div class="overlay" id="ov-prep">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>🤖 Preparar mi próxima compra</h3>
+    <p class="sub">Basado en tu historial, esto es lo que probablemente necesitas. Ajusta cantidades o elimina lo que no quieras.</p>
+    <div id="prepList"></div>
+    <div class="card" style="background:var(--green-l);margin:12px 0;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-weight:700;font-size:14px">Gasto estimado</span>
+      <span style="font-weight:800;font-size:18px;color:var(--green-d)" id="prepEstimate">$0</span>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" onclick="closeSheet('ov-prep')">Cancelar</button>
+      <button class="btn primary" onclick="acceptPrep()">Agregar a mi lista</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PREMIUM ============ -->
+<div class="overlay" id="ov-premium">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>✨ MiDespensa IA</h3>
+    <p class="sub">Elige tu plan. El modo Premium desbloquea la memoria inteligente.</p>
+    <div class="tier">
+      <h4>🆓 Gratis</h4>
+      <div class="price">Siempre gratis</div>
+      <ul>
+        <li>Listas de compras</li>
+        <li>Historial básico</li>
+        <li>Registro de precios</li>
+        <li>Control básico de gastos</li>
+      </ul>
+    </div>
+    <div class="tier pro">
+      <h4>💜 Premium</h4>
+      <div class="price">Prueba activable en este demo</div>
+      <ul>
+        <li>Memoria inteligente por producto</li>
+        <li>Sugerencias automáticas</li>
+        <li>Preparar próxima compra con IA</li>
+        <li>Estadísticas y evolución de precios</li>
+        <li>Lista familiar compartida (próximamente)</li>
+        <li>Escaneo de tickets (próximamente)</li>
+        <li>Comparación de supermercados (próximamente)</li>
+        <li>Recetas según tu despensa (próximamente)</li>
+      </ul>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" onclick="closeSheet('ov-premium')">Cerrar</button>
+      <button class="btn secondary" id="premiumToggleBtn" onclick="togglePremium(true)">Activar Premium</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   MiDespensa IA — MVP (HTML/CSS/JS, sin librerías)
+   Persistencia: localStorage (simula backend / memoria de usuario).
+   Para sincronización entre dispositivos se puede migrar a Supabase.
+============================================================ */
+
+const CATS = [
+  {k:'Frutas',e:'🍎'},{k:'Verduras',e:'🥦'},{k:'Carnes',e:'🥩'},
+  {k:'Lácteos',e:'🥛'},{k:'Despensa',e:'🫙'},{k:'Bebidas',e:'🧃'},
+  {k:'Limpieza',e:'🧽'},{k:'Higiene',e:'🧴'},{k:'Congelados',e:'🧊'},{k:'Otros',e:'🛒'}
+];
+const catEmoji = k => (CATS.find(c=>c.k===k)||{e:'🛒'}).e;
+const DAY = 86400000;
+
+/* ---------- Estado ---------- */
+let state = {
+  premium:false,
+  budget:300,
+  list:[],        // lista actual: {id,name,cat,qty,price,market,bought}
+  history:[],     // compras: {id,ts,items:[{name,cat,qty,price,market}],total}
+  dismissed:[]    // sugerencias descartadas (nombres, con timestamp)
+};
+
+const K='midespensa_v1';
+function save(){ localStorage.setItem(K, JSON.stringify(state)); }
+function load(){
+  const raw = localStorage.getItem(K);
+  if(raw){ try{ state = Object.assign(state, JSON.parse(raw)); }catch(e){} return true; }
+  return false;
+}
+
+/* ---------- Utilidades ---------- */
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const money = n => '$'+ (Math.round((n||0)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:(n%1?2:0),maximumFractionDigits:2});
+const money2 = n => '$'+ (Number(n)||0).toFixed(2).replace('.',',');
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function startOfWeek(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setHours(0,0,0,0); x.setDate(x.getDate()-day); return x.getTime(); }
+function startOfMonth(d){ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(1); return x.getTime(); }
+
+/* ---------- Memoria inteligente (derivada del historial) ---------- */
+function buildMemory(){
+  // agrega por nombre normalizado
+  const mem = {};
+  const all = [];
+  state.history.forEach(h => h.items.forEach(it => all.push({...it, ts:h.ts})));
+  all.sort((a,b)=>a.ts-b.ts);
+  all.forEach(it=>{
+    const key = it.name.trim().toLowerCase();
+    if(!mem[key]) mem[key] = {name:it.name, cat:it.cat, times:0, dates:[], prices:[], markets:[]};
+    const m = mem[key];
+    m.times++; m.cat = it.cat; m.name = it.name;
+    m.dates.push(it.ts);
+    m.prices.push({price:it.price, ts:it.ts, market:it.market});
+    if(it.market) m.markets.push(it.market);
+  });
+  // calcula frecuencia, último precio, etc.
+  Object.values(mem).forEach(m=>{
+    const uniqDays = [...new Set(m.dates.map(t=>new Date(t).setHours(0,0,0,0)))].sort((a,b)=>a-b);
+    m.lastDate = uniqDays[uniqDays.length-1];
+    if(uniqDays.length>=2){
+      let gaps=0; for(let i=1;i<uniqDays.length;i++) gaps += (uniqDays[i]-uniqDays[i-1]);
+      m.freq = Math.round(gaps/(uniqDays.length-1)/DAY);
+    } else m.freq = null; // desconocida con una sola compra
+    m.lastPrice = m.prices[m.prices.length-1].price;
+    m.prevPrice = m.prices.length>=2 ? m.prices[m.prices.length-2].price : null;
+    m.lastMarket = m.markets.length ? m.markets[m.markets.length-1] : '';
+  });
+  return mem;
+}
+
+/* Productos que probablemente hacen falta (predicción por frecuencia) */
+function computeNeeds(){
+  const mem = buildMemory();
+  const now = Date.now();
+  const listNames = new Set(state.list.map(p=>p.name.trim().toLowerCase()));
+  const needs = [];
+  Object.entries(mem).forEach(([key,m])=>{
+    if(listNames.has(key)) return;                 // ya está en la lista
+    const freq = m.freq || 14;                      // asume 14 días si solo se compró una vez
+    const days = Math.floor((now - m.lastDate)/DAY);
+    const ratio = days / freq;
+    if(ratio >= 0.85){
+      needs.push({key,m,days,freq,ratio,known:!!m.freq});
+    }
+  });
+  needs.sort((a,b)=>b.ratio-a.ratio);
+  return needs;
+}
+
+/* ---------- Render principal ---------- */
+function renderAll(){ renderCocina(); renderLista(); renderHistorial(); updatePlanUI(); save(); }
+
+/* Cálculos de gasto */
+function spend(sinceTs){
+  return state.history.filter(h=>h.ts>=sinceTs).reduce((s,h)=>s+h.total,0);
+}
+function itemsCount(sinceTs){
+  return state.history.filter(h=>h.ts>=sinceTs).reduce((s,h)=>s+h.items.reduce((a,i)=>a+i.qty,0),0);
+}
+
+/* ===== PANTALLA 1 ===== */
+function renderCocina(){
+  const wk = startOfWeek(Date.now()), mo = startOfMonth(Date.now());
+  document.getElementById('s-week').textContent  = money(spend(wk));
+  document.getElementById('s-month').textContent = money(spend(mo));
+  document.getElementById('s-count').textContent = itemsCount(mo);
+  document.getElementById('s-trips').textContent = state.history.length;
+
+  // presupuesto
+  renderBudget('budgetCard');
+
+  // por acabarse
+  const needs = computeNeeds().slice(0,4);
+  const rl = document.getElementById('runningLow');
+  if(!needs.length){
+    rl.innerHTML = `<div class="card empty" style="padding:20px"><span class="big">✅</span>Nada por acabarse. ¡Tu despensa está al día!</div>`;
+  } else {
+    rl.innerHTML = needs.map(n=>`
+      <div class="prod">
+        <span class="p-emoji">${catEmoji(n.m.cat)}</span>
+        <div class="p-main">
+          <div class="p-name">${esc(n.m.name)}</div>
+          <div class="p-meta"><span class="chip">Hace ${n.days} días</span>${n.known?`<span class="chip">cada ~${n.freq}d</span>`:'<span class="chip">poco frecuente</span>'}</div>
+        </div>
+        <button class="btn mini add" style="width:auto;padding:9px 14px" onclick="addFromNeed('${n.key}')">Agregar</button>
+      </div>`).join('');
+  }
+
+  // próxima compra
+  const np = document.getElementById('nextPurchaseCard');
+  if(!state.list.length){
+    np.innerHTML = `<div class="empty" style="padding:8px 0"><span class="big">🛒</span>Tu próxima lista está vacía.<br>Usa <b>Preparar mi próxima compra</b> o agrega productos.</div>`;
+  } else {
+    const est = state.list.reduce((s,p)=>s+p.qty*(p.price||0),0);
+    const pending = state.list.filter(p=>!p.bought).length;
+    np.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div><div style="font-size:14px;font-weight:700">${state.list.length} productos</div>
+        <div style="font-size:12px;color:var(--muted)">${pending} pendientes por comprar</div></div>
+        <div style="text-align:right"><div style="font-size:12px;color:var(--muted)">estimado</div>
+        <div style="font-size:19px;font-weight:800;color:var(--green-d)">${money(est)}</div></div>
+      </div>
+      <button class="btn primary small" onclick="go('lista')">Ver lista de compras →</button>`;
+  }
+}
+
+function renderBudget(elId){
+  const mo = startOfMonth(Date.now());
+  const spent = spend(mo);
+  const b = state.budget||0;
+  const avail = b - spent;
+  const pct = b>0 ? Math.min(100,(spent/b)*100) : 0;
+  const cls = b>0 ? (spent>b?'over':(pct>=80?'warn':'')) : '';
+  document.getElementById(elId).innerHTML = `
+    <div class="budget-head">
+      <div class="t">💰 Este mes</div>
+      <div class="budget-nums">Presupuesto ${money(b)} · toca para editar</div>
+    </div>
+    <div class="bar ${cls}"><span style="width:${pct}%"></span></div>
+    <div class="budget-foot">
+      <span>Gastado <b>${money(spent)}</b></span>
+      <span class="${avail<0?'bad':'ok'}">${avail<0?'Excedido':'Disponible'} ${money(Math.abs(avail))}</span>
+    </div>`;
+}
+
+/* ===== PANTALLA 2 ===== */
+function renderLista(){
+  const c = document.getElementById('listContainer');
+  const sum = document.getElementById('listSummary');
+  renderSmartSuggest();
+  if(!state.list.length){
+    c.innerHTML = `<div class="empty"><span class="big">🧺</span>Tu lista está vacía.<br>Agrega tu primer producto.</div>`;
+    sum.style.display='none';
+    return;
+  }
+  // agrupa por categoría
+  const groups = {};
+  state.list.forEach(p=>{ (groups[p.cat]=groups[p.cat]||[]).push(p); });
+  let html='';
+  CATS.forEach(cat=>{
+    const items = groups[cat.k]; if(!items) return;
+    html += `<div class="section-title" style="margin:12px 4px 6px">${cat.e} ${cat.k}</div>`;
+    html += items.map(p=>prodRow(p)).join('');
+  });
+  c.innerHTML = html;
+
+  const est = state.list.reduce((s,p)=>s+p.qty*(p.price||0),0);
+  const real = state.list.filter(p=>p.bought).reduce((s,p)=>s+p.qty*(p.price||0),0);
+  document.getElementById('estTotal').textContent = money(est);
+  document.getElementById('realTotal').textContent = money(real);
+  sum.style.display='block';
+}
+
+function prodRow(p){
+  const line = p.qty*(p.price||0);
+  return `
+  <div class="prod ${p.bought?'done':''}">
+    <button class="check" onclick="toggleBought('${p.id}')">${p.bought?'✓':''}</button>
+    <span class="p-emoji">${catEmoji(p.cat)}</span>
+    <div class="p-main">
+      <div class="p-name">${esc(p.name)}</div>
+      <div class="p-meta">
+        <span class="chip">x${p.qty}</span>
+        ${p.market?`<span class="chip">🏬 ${esc(p.market)}</span>`:''}
+        ${p.price?`<span class="chip">${money(p.price)}/u</span>`:''}
+      </div>
+    </div>
+    <div class="p-price">
+      <div class="amt">${p.price?money(line):'—'}</div>
+    </div>
+    <div class="p-actions">
+      <button class="icon-btn" onclick="editProduct('${p.id}')">✏️</button>
+      <button class="icon-btn" onclick="deleteProduct('${p.id}')">🗑️</button>
+    </div>
+  </div>`;
+}
+
+/* Sugerencia inteligente (Premium) en la lista */
+function renderSmartSuggest(){
+  const box = document.getElementById('smartSuggest');
+  if(!state.premium){
+    box.innerHTML = `<div class="lock-note">🔒 Memoria inteligente y sugerencias automáticas son <b style="margin:0 3px">Premium</b>. <span style="text-decoration:underline;cursor:pointer" onclick="openSheet('ov-premium')">Activar</span></div>`;
+    return;
+  }
+  const needs = computeNeeds().filter(n=>{
+    const d = state.dismissed.find(x=>x.key===n.key);
+    return !(d && (Date.now()-d.ts) < 2*DAY); // no re-sugerir por 2 días
+  });
+  if(!needs.length){ box.innerHTML=''; return; }
+  const n = needs[0];
+  const phrase = n.known
+    ? `Normalmente compras <b>${esc(n.m.name)}</b> cada ${n.freq} días y han pasado ${n.days}. ¿Agregar a tu próxima compra?`
+    : `Compraste <b>${esc(n.m.name)}</b> hace ${n.days} días y no está en tu lista. ¿Agregar?`;
+  box.innerHTML = `
+    <div class="sug">
+      <div class="txt">🧠 ${phrase}</div>
+      <div class="sug-actions">
+        <button class="btn mini add" onclick="addFromNeed('${n.key}')">Agregar</button>
+        <button class="btn mini no" onclick="dismissNeed('${n.key}')">No necesito</button>
+      </div>
+    </div>`;
+}
+
+/* ===== PANTALLA 3 ===== */
+function renderHistorial(){
+  const wk = startOfWeek(Date.now()), mo = startOfMonth(Date.now());
+  document.getElementById('h-week').textContent  = money(spend(wk));
+  document.getElementById('h-month').textContent = money(spend(mo));
+
+  const mem = buildMemory();
+  const memArr = Object.values(mem);
+
+  // despensa: productos que hacen falta
+  const needs = computeNeeds();
+  const pn = document.getElementById('pantryNeeds');
+  if(!state.history.length){
+    pn.innerHTML = `<div class="card empty" style="padding:20px"><span class="big">🧠</span>Registra tu primera compra para activar la memoria inteligente.</div>`;
+  } else if(!needs.length){
+    pn.innerHTML = `<div class="card empty" style="padding:20px"><span class="big">✅</span>Todo al día por ahora.</div>`;
+  } else {
+    pn.innerHTML = needs.slice(0,6).map(n=>`
+      <div class="prod">
+        <span class="p-emoji">${catEmoji(n.m.cat)}</span>
+        <div class="p-main">
+          <div class="p-name">${esc(n.m.name)}</div>
+          <div class="p-meta"><span class="chip">Última: hace ${n.days}d</span>${n.known?`<span class="chip">frecuencia ~${n.freq}d</span>`:'<span class="chip">1 compra</span>'}<span class="chip">${money(n.m.lastPrice)}</span></div>
+        </div>
+        <button class="btn mini add" style="width:auto;padding:9px 14px" onclick="addFromNeed('${n.key}')">Agregar</button>
+      </div>`).join('');
+  }
+
+  // más comprados
+  const top = document.getElementById('topProducts');
+  if(!memArr.length){ top.innerHTML=`<div class="empty" style="padding:8px 0">Sin datos aún.</div>`; }
+  else {
+    const ranked = [...memArr].sort((a,b)=>b.times-a.times).slice(0,5);
+    top.innerHTML = ranked.map((m,i)=>`
+      <div class="rank">
+        <span class="n">${i+1}</span>
+        <div class="rn">${catEmoji(m.cat)} ${esc(m.name)}
+          <div class="rm">${m.times} ${m.times===1?'vez':'veces'} · ${m.freq?('~'+m.freq+' días'):'sin frecuencia'} · ${m.lastMarket?('🏬 '+esc(m.lastMarket)):'—'}</div>
+        </div>
+        <span style="font-weight:800">${money(m.lastPrice)}</span>
+      </div>`).join('');
+  }
+
+  // evolución de precios (comparación)
+  const pe = document.getElementById('priceEvolution');
+  const withChange = memArr.filter(m=>m.prevPrice!=null);
+  if(!withChange.length){
+    pe.innerHTML = `<div class="empty" style="padding:8px 0">Compra un producto 2+ veces para ver su evolución de precio.</div>`;
+  } else {
+    withChange.sort((a,b)=>Math.abs(b.lastPrice-b.prevPrice)-Math.abs(a.lastPrice-a.prevPrice));
+    pe.innerHTML = withChange.slice(0,6).map(m=>{
+      const diff = m.lastPrice - m.prevPrice;
+      const cls = diff>0.001?'up':(diff<-0.001?'down':'flat');
+      const sign = diff>0?'+':'';
+      const arrow = diff>0.001?'▲':(diff<-0.001?'▼':'▬');
+      return `<div class="rank">
+        <div class="rn">${catEmoji(m.cat)} ${esc(m.name)}
+          <div class="rm">Antes ${money2(m.prevPrice)} → Ahora ${money2(m.lastPrice)}${m.lastMarket?(' · 🏬 '+esc(m.lastMarket)):''}</div>
+        </div>
+        <span class="trend ${cls}">${arrow} ${sign}${money2(Math.abs(diff)).replace('$','$')}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // historial de compras
+  const hl = document.getElementById('historyList');
+  if(!state.history.length){
+    hl.innerHTML = `<div class="empty"><span class="big">🧾</span>Aún no hay compras registradas.</div>`;
+  } else {
+    hl.innerHTML = [...state.history].reverse().map(h=>{
+      const d = new Date(h.ts);
+      const names = h.items.map(i=>`${catEmoji(i.cat)} ${esc(i.name)}`).join(' · ');
+      const markets=[...new Set(h.items.map(i=>i.market).filter(Boolean))];
+      return `<div class="hist-item">
+        <div class="hist-top">
+          <div>
+            <div class="hist-date">${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}</div>
+            <div class="hist-sub">${h.items.length} productos${markets.length?(' · 🏬 '+markets.map(esc).join(', ')):''}</div>
+          </div>
+          <div class="hist-total">${money(h.total)}</div>
+        </div>
+        <div class="hist-items">${names}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+/* ---------- Acciones de productos ---------- */
+let editingId=null, pickedCat='Otros';
+
+function buildCatPicker(){
+  document.getElementById('catPick').innerHTML = CATS.map(c=>
+    `<button data-cat="${c.k}" onclick="pickCat('${c.k}')">${c.e} ${c.k}</button>`).join('');
+}
+function pickCat(k){
+  pickedCat=k;
+  document.querySelectorAll('#catPick button').forEach(b=>b.classList.toggle('sel',b.dataset.cat===k));
+}
+function refreshMarkets(){
+  const mem=buildMemory();
+  const markets=[...new Set(Object.values(mem).map(m=>m.lastMarket).filter(Boolean))];
+  document.getElementById('marketList').innerHTML = markets.map(m=>`<option value="${esc(m)}">`).join('');
+}
+
+function openProductSheet(){
+  editingId=null;
+  document.getElementById('prodSheetTitle').textContent='Agregar producto';
+  document.getElementById('saveProdBtn').textContent='Guardar';
+  document.getElementById('f-name').value='';
+  document.getElementById('f-qty').value='1';
+  document.getElementById('f-price').value='';
+  document.getElementById('f-market').value=lastMarketUsed();
+  pickCat('Otros');
+  refreshMarkets();
+  openSheet('ov-product');
+  setTimeout(()=>document.getElementById('f-name').focus(),250);
+}
+function lastMarketUsed(){
+  if(state.list.length){ const m=[...state.list].reverse().find(p=>p.market); if(m) return m.market; }
+  const h=[...state.history].reverse()[0];
+  if(h){ const it=[...h.items].reverse().find(i=>i.market); if(it) return it.market; }
+  return '';
+}
+function editProduct(id){
+  const p=state.list.find(x=>x.id===id); if(!p)return;
+  editingId=id;
+  document.getElementById('prodSheetTitle').textContent='Editar producto';
+  document.getElementById('saveProdBtn').textContent='Guardar cambios';
+  document.getElementById('f-name').value=p.name;
+  document.getElementById('f-qty').value=p.qty;
+  document.getElementById('f-price').value=p.price||'';
+  document.getElementById('f-market').value=p.market||'';
+  pickCat(p.cat);
+  refreshMarkets();
+  openSheet('ov-product');
+}
+function saveProduct(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){ toast('Escribe el nombre del producto'); return; }
+  const qty=Math.max(1,parseInt(document.getElementById('f-qty').value)||1);
+  const price=Math.max(0,parseFloat(document.getElementById('f-price').value)||0);
+  const market=document.getElementById('f-market').value.trim();
+  if(editingId){
+    const p=state.list.find(x=>x.id===editingId);
+    Object.assign(p,{name,qty,price,market,cat:pickedCat});
+    toast('Producto actualizado ✏️');
+  } else {
+    // autocompleta precio con último conocido si viene vacío
+    let finalPrice=price;
+    if(!price){ const mem=buildMemory()[name.toLowerCase()]; if(mem) finalPrice=mem.lastPrice; }
+    state.list.push({id:uid(),name,qty,price:finalPrice,market,cat:pickedCat,bought:false});
+    toast('Agregado a la lista ✅');
+  }
+  closeSheet('ov-product');
+  renderAll();
+}
+function deleteProduct(id){
+  state.list=state.list.filter(p=>p.id!==id);
+  toast('Producto eliminado 🗑️'); renderAll();
+}
+function toggleBought(id){
+  const p=state.list.find(x=>x.id===id); if(!p)return;
+  p.bought=!p.bought; renderAll();
+}
+function clearList(){
+  if(!state.list.length){ toast('La lista ya está vacía'); return; }
+  if(confirm('¿Vaciar toda la lista de compras?')){ state.list=[]; toast('Lista vaciada'); renderAll(); }
+}
+
+/* Agregar desde predicción/necesidad */
+function addFromNeed(key){
+  const mem=buildMemory()[key]; if(!mem)return;
+  if(state.list.some(p=>p.name.trim().toLowerCase()===key)){ toast('Ya está en tu lista'); return; }
+  state.list.push({id:uid(),name:mem.name,qty:1,price:mem.lastPrice,market:mem.lastMarket,cat:mem.cat,bought:false});
+  state.dismissed=state.dismissed.filter(x=>x.key!==key);
+  toast(`${mem.name} agregado ✅`); renderAll();
+}
+function dismissNeed(key){
+  state.dismissed=state.dismissed.filter(x=>x.key!==key);
+  state.dismissed.push({key,ts:Date.now()});
+  toast('Ok, no lo sugeriremos por ahora'); renderAll();
+}
+
+/* ---------- Finalizar compra -> historial + memoria ---------- */
+function finishPurchase(){
+  const bought=state.list.filter(p=>p.bought);
+  if(!bought.length){ toast('Marca al menos un producto como comprado'); return; }
+  const items=bought.map(p=>({name:p.name,cat:p.cat,qty:p.qty,price:p.price||0,market:p.market||''}));
+  const total=items.reduce((s,i)=>s+i.qty*i.price,0);
+  state.history.push({id:uid(),ts:Date.now(),items,total});
+  // los comprados salen de la lista; los pendientes quedan para la próxima
+  state.list=state.list.filter(p=>!p.bought);
+  toast(`Compra guardada: ${money(total)} 🎉`);
+  renderAll(); go('historial');
+}
+
+/* ---------- Preparar próxima compra ---------- */
+let prepItems=[];
+function prepareNextPurchase(){
+  if(!state.premium){ openSheet('ov-premium'); toast('Preparar compra con IA es Premium ✨'); return; }
+  if(!state.history.length){ toast('Registra al menos una compra primero'); go('lista'); openProductSheet(); return; }
+  const needs=computeNeeds();
+  if(!needs.length){ toast('Nada por reponer todavía 👍'); return; }
+  prepItems=needs.map(n=>({key:n.key,name:n.m.name,cat:n.m.cat,qty:1,price:n.m.lastPrice,market:n.m.lastMarket}));
+  renderPrep();
+  openSheet('ov-prep');
+}
+function renderPrep(){
+  const box=document.getElementById('prepList');
+  if(!prepItems.length){ box.innerHTML=`<div class="empty" style="padding:8px 0">No quedan sugerencias.</div>`; }
+  else {
+    box.innerHTML=prepItems.map((it,i)=>`
+      <div class="prep-row">
+        <span class="pe">${catEmoji(it.cat)}</span>
+        <div class="pn"><div class="nm">${esc(it.name)}</div><div class="rs">${money(it.price)}/u ${it.market?('· 🏬 '+esc(it.market)):''}</div></div>
+        <input class="qty" type="number" min="1" value="${it.qty}" onchange="prepQty(${i},this.value)" />
+        <button class="rm" onclick="prepRemove(${i})">✕</button>
+      </div>`).join('');
+  }
+  const est=prepItems.reduce((s,it)=>s+it.qty*(it.price||0),0);
+  document.getElementById('prepEstimate').textContent=money(est);
+}
+function prepQty(i,v){ prepItems[i].qty=Math.max(1,parseInt(v)||1); renderPrep(); }
+function prepRemove(i){ prepItems.splice(i,1); renderPrep(); }
+function acceptPrep(){
+  let added=0;
+  prepItems.forEach(it=>{
+    if(state.list.some(p=>p.name.trim().toLowerCase()===it.key)) return;
+    state.list.push({id:uid(),name:it.name,qty:it.qty,price:it.price,market:it.market,cat:it.cat,bought:false});
+    added++;
+  });
+  closeSheet('ov-prep');
+  toast(`${added} productos agregados a tu lista 🛒`);
+  renderAll(); go('lista');
+}
+
+/* ---------- Presupuesto ---------- */
+function openBudget(){ document.getElementById('f-budget').value=state.budget||''; openSheet('ov-budget'); }
+function saveBudget(){
+  const v=Math.max(0,parseFloat(document.getElementById('f-budget').value)||0);
+  state.budget=v; closeSheet('ov-budget'); toast('Presupuesto actualizado 💰'); renderAll();
+}
+
+/* ---------- Premium ---------- */
+function togglePremium(fromSheet){
+  if(!state.premium && !fromSheet){ openSheet('ov-premium'); return; }
+  state.premium=!state.premium;
+  toast(state.premium?'Premium activado ✨':'Modo Gratis');
+  closeSheet('ov-premium'); renderAll();
+}
+function updatePlanUI(){
+  const badge=document.getElementById('planBadge');
+  document.getElementById('planTxt').textContent=state.premium?'Premium':'Free';
+  document.getElementById('planIco').textContent=state.premium?'💜':'✨';
+  badge.classList.toggle('premium',state.premium);
+  document.getElementById('premiumToggleBtn').textContent=state.premium?'Volver a Gratis':'Activar Premium';
+}
+
+/* ---------- Navegación / Modales ---------- */
+function go(scr){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('scr-'+scr).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav-'+scr).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function openSheet(id){ document.getElementById(id).classList.add('open'); }
+function closeSheet(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(ov=>{
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.classList.remove('open'); });
+});
+
+/* ---------- Escapado ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- Datos demo (primera vez) ---------- */
+function seedDemo(){
+  const d=Date.now();
+  const trip=(daysAgo,items)=>({id:uid(),ts:d-daysAgo*DAY,items,total:items.reduce((s,i)=>s+i.qty*i.price,0)});
+  state.history=[
+    trip(21,[
+      {name:'Leche',cat:'Lácteos',qty:2,price:1.10,market:'Mercadona'},
+      {name:'Pan',cat:'Despensa',qty:1,price:0.95,market:'Mercadona'},
+      {name:'Huevos',cat:'Lácteos',qty:1,price:2.20,market:'Mercadona'},
+      {name:'Arroz',cat:'Despensa',qty:1,price:3.80,market:'Mercadona'},
+      {name:'Manzanas',cat:'Frutas',qty:6,price:0.40,market:'Mercadona'},
+      {name:'Detergente',cat:'Limpieza',qty:1,price:6.50,market:'Mercadona'}
+    ]),
+    trip(14,[
+      {name:'Leche',cat:'Lácteos',qty:2,price:1.15,market:'Carrefour'},
+      {name:'Pan',cat:'Despensa',qty:2,price:0.95,market:'Carrefour'},
+      {name:'Plátanos',cat:'Frutas',qty:5,price:0.35,market:'Carrefour'},
+      {name:'Pollo',cat:'Carnes',qty:1,price:5.90,market:'Carrefour'},
+      {name:'Yogur',cat:'Lácteos',qty:4,price:0.60,market:'Carrefour'}
+    ]),
+    trip(7,[
+      {name:'Leche',cat:'Lácteos',qty:2,price:1.20,market:'Mercadona'},
+      {name:'Pan',cat:'Despensa',qty:1,price:1.00,market:'Mercadona'},
+      {name:'Huevos',cat:'Lácteos',qty:1,price:2.35,market:'Mercadona'},
+      {name:'Arroz',cat:'Despensa',qty:1,price:4.20,market:'Mercadona'},
+      {name:'Tomates',cat:'Verduras',qty:1,price:1.80,market:'Mercadona'},
+      {name:'Agua',cat:'Bebidas',qty:1,price:2.40,market:'Mercadona'}
+    ])
+  ];
+  state.list=[
+    {id:uid(),name:'Café',cat:'Bebidas',qty:1,price:4.50,market:'Mercadona',bought:false},
+    {id:uid(),name:'Plátanos',cat:'Frutas',qty:5,price:0.35,market:'Mercadona',bought:false}
+  ];
+  state.budget=300; state.premium=true;
+}
+
+/* ---------- Init ---------- */
+(function init(){
+  buildCatPicker();
+  const had=load();
+  if(!had){ seedDemo(); save(); }
+  renderAll();
+})();
+</script>
+</body>
+</html>
