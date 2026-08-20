@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#16a34a" />
+<title>MiDespensa IA · Tu asistente de compras</title>
+<style>
+  :root{
+    --green:#16a34a; --green-d:#15803d; --green-l:#dcfce7;
+    --bg:#f4f7f5; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
+    --line:#e6ebe8; --amber:#f59e0b; --red:#ef4444; --blue:#3b82f6;
+    --shadow:0 1px 3px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.05);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.45;
+    -webkit-font-smoothing:antialiased; overscroll-behavior-y:none;
+  }
+  .app{max-width:480px; margin:0 auto; min-height:100vh; padding:0 0 92px; position:relative;}
+  /* Header */
+  header{
+    position:sticky; top:0; z-index:30;
+    background:linear-gradient(135deg,var(--green),var(--green-d));
+    color:#fff; padding:16px 18px 18px; border-radius:0 0 22px 22px;
+    box-shadow:0 6px 20px rgba(21,128,61,.25);
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .logo{font-size:26px}
+  .brand h1{font-size:19px; margin:0; font-weight:800; letter-spacing:-.3px}
+  .brand small{display:block; font-weight:500; opacity:.9; font-size:12px}
+  .plan-pill{margin-left:auto; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);
+    color:#fff; font-size:11px; font-weight:700; padding:5px 10px; border-radius:999px; cursor:pointer}
+  .plan-pill.pro{background:#fff; color:var(--green-d)}
+  .tagline{margin-top:12px; font-size:13px; opacity:.95; display:flex; gap:6px; align-items:center}
+  /* Screens */
+  main{padding:16px 16px 0}
+  .screen{display:none; animation:fade .25s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  h2.section{font-size:15px; font-weight:800; margin:22px 4px 10px; display:flex; align-items:center; gap:8px}
+  h2.section .muted{font-weight:500; color:var(--muted); font-size:12px; margin-left:auto}
+  /* Cards & grid */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow)}
+  .stat .lbl{font-size:12px; color:var(--muted); font-weight:600; display:flex; gap:6px; align-items:center}
+  .stat .val{font-size:24px; font-weight:800; margin-top:6px; letter-spacing:-.5px}
+  .stat .sub{font-size:11px; color:var(--muted); margin-top:2px}
+  .accent-green .val{color:var(--green-d)}
+  /* Budget */
+  .budget .row{display:flex; justify-content:space-between; align-items:baseline; font-size:13px}
+  .bar{height:12px; background:#eef2f0; border-radius:999px; overflow:hidden; margin:10px 0 6px}
+  .bar > span{display:block; height:100%; background:linear-gradient(90deg,var(--green),#22c55e); border-radius:999px; transition:width .4s}
+  .bar.warn > span{background:linear-gradient(90deg,var(--amber),#fbbf24)}
+  .bar.over > span{background:linear-gradient(90deg,var(--red),#f87171)}
+  .budget .legend{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px}
+  /* Buttons */
+  .btn{border:0; border-radius:14px; padding:13px 16px; font-size:15px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; transition:transform .06s}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--green); color:#fff}
+  .btn.dark{background:var(--ink); color:#fff}
+  .btn.soft{background:var(--green-l); color:var(--green-d)}
+  .btn.ghost{background:#fff; color:var(--ink); border:1px solid var(--line)}
+  .btn.sm{width:auto; padding:9px 14px; font-size:13px; border-radius:12px}
+  .btn-row{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+  /* Suggestion cards */
+  .sug{display:flex; gap:12px; align-items:center; padding:12px 0; border-bottom:1px dashed var(--line)}
+  .sug:last-child{border-bottom:0}
+  .sug .ic{width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-size:20px; flex:0 0 auto; background:var(--green-l)}
+  .sug .txt{flex:1; min-width:0}
+  .sug .txt b{font-size:14px}
+  .sug .txt p{margin:2px 0 0; font-size:12px; color:var(--muted)}
+  .sug .acts{display:flex; gap:6px; flex:0 0 auto}
+  .chip-btn{border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer}
+  .chip-btn.add{background:var(--green); color:#fff; border-color:var(--green)}
+  /* List items */
+  .list-item{display:flex; gap:12px; align-items:center; padding:12px; border:1px solid var(--line); border-radius:14px; background:#fff; margin-bottom:10px; box-shadow:var(--shadow)}
+  .list-item.done{opacity:.62; background:#fafcfb}
+  .list-item.done .name{text-decoration:line-through}
+  .check{width:26px; height:26px; border-radius:8px; border:2px solid var(--green); flex:0 0 auto; display:grid; place-items:center; cursor:pointer; color:#fff; font-size:15px; background:#fff}
+  .list-item.done .check{background:var(--green)}
+  .li-main{flex:1; min-width:0}
+  .li-main .name{font-weight:700; font-size:15px; display:flex; align-items:center; gap:7px}
+  .li-main .meta{font-size:12px; color:var(--muted); margin-top:3px; display:flex; gap:10px; flex-wrap:wrap}
+  .cat-dot{width:9px; height:9px; border-radius:50%; display:inline-block}
+  .li-price{text-align:right; flex:0 0 auto}
+  .li-price b{font-size:15px}
+  .li-actions{display:flex; gap:4px; margin-top:6px; justify-content:flex-end}
+  .icon-btn{border:0; background:transparent; cursor:pointer; font-size:16px; padding:4px; border-radius:8px; color:var(--muted)}
+  .icon-btn:active{background:#f1f5f4}
+  /* Category chips filter */
+  .cat-scroll{display:flex; gap:8px; overflow-x:auto; padding:4px 2px 10px; -ms-overflow-style:none; scrollbar-width:none}
+  .cat-scroll::-webkit-scrollbar{display:none}
+  .cat-chip{white-space:nowrap; border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 13px; font-size:13px; font-weight:600; cursor:pointer; display:flex; gap:6px; align-items:center}
+  .cat-chip.active{background:var(--ink); color:#fff; border-color:var(--ink)}
+  /* History rows */
+  .hist{border-bottom:1px solid var(--line); padding:13px 0; display:flex; gap:12px; align-items:center}
+  .hist:last-child{border-bottom:0}
+  .hist .d{width:46px; height:46px; border-radius:12px; background:var(--green-l); color:var(--green-d); display:grid; place-items:center; text-align:center; line-height:1.05; font-weight:800; flex:0 0 auto}
+  .hist .d small{display:block; font-size:10px; font-weight:600}
+  .hist .info{flex:1; min-width:0}
+  .hist .info b{font-size:14px}
+  .hist .info p{margin:2px 0 0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .hist .tot{font-weight:800; font-size:15px}
+  /* Product memory rows */
+  .mem{display:flex; gap:12px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line)}
+  .mem:last-child{border-bottom:0}
+  .mem .ic{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:20px; flex:0 0 auto}
+  .mem .info{flex:1; min-width:0}
+  .mem .info b{font-size:14px}
+  .mem .info p{margin:2px 0 0; font-size:12px; color:var(--muted)}
+  .trend{font-size:12px; font-weight:800; padding:3px 8px; border-radius:8px; white-space:nowrap}
+  .trend.up{background:#fee2e2; color:#b91c1c}
+  .trend.down{background:#dcfce7; color:#15803d}
+  .trend.flat{background:#f1f5f9; color:#475569}
+  /* Empty */
+  .empty{text-align:center; color:var(--muted); padding:30px 16px; font-size:14px}
+  .empty .big{font-size:40px; display:block; margin-bottom:8px}
+  /* Bottom nav */
+  nav.tabs{position:fixed; bottom:0; left:0; right:0; z-index:40; background:rgba(255,255,255,.94); backdrop-filter:blur(10px); border-top:1px solid var(--line); display:flex; max-width:480px; margin:0 auto; padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  nav.tabs button{flex:1; border:0; background:transparent; padding:6px 2px; cursor:pointer; color:var(--muted); font-size:11px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:3px; border-radius:12px}
+  nav.tabs button .ti{font-size:21px}
+  nav.tabs button.active{color:var(--green-d)}
+  nav.tabs button.active .ti{transform:translateY(-1px)}
+  /* FAB */
+  .fab{position:fixed; right:calc(50% - 240px + 18px); bottom:104px; z-index:41; width:56px; height:56px; border-radius:50%; background:var(--green); color:#fff; border:0; font-size:28px; box-shadow:0 8px 22px rgba(21,128,61,.4); cursor:pointer; display:none}
+  @media(max-width:520px){.fab{right:18px}}
+  /* Modal */
+  .modal-bg{position:fixed; inset:0; z-index:60; background:rgba(15,23,42,.5); display:none; align-items:flex-end; justify-content:center}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff; width:100%; max-width:480px; border-radius:22px 22px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom)); max-height:92vh; overflow-y:auto; animation:up .28s cubic-bezier(.2,.8,.2,1)}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}
+  .modal h3{margin:0 0 4px; font-size:18px; font-weight:800}
+  .modal .grab{width:38px; height:5px; border-radius:999px; background:#e2e8f0; margin:0 auto 14px}
+  label.f{display:block; font-size:12px; font-weight:700; color:var(--muted); margin:12px 2px 6px}
+  input.f, select.f{width:100%; border:1px solid var(--line); border-radius:12px; padding:12px 13px; font-size:15px; background:#fff; font-family:inherit; color:var(--ink)}
+  input.f:focus, select.f:focus{outline:2px solid var(--green-l); border-color:var(--green)}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .cat-picker{display:flex; flex-wrap:wrap; gap:7px; margin-top:6px}
+  .cat-opt{border:1px solid var(--line); border-radius:10px; padding:8px 11px; font-size:12px; font-weight:600; cursor:pointer; display:flex; gap:5px; align-items:center}
+  .cat-opt.sel{border-color:var(--ink); background:var(--ink); color:#fff}
+  /* Lock overlay for premium */
+  .locked{position:relative; overflow:hidden}
+  .lock-badge{display:inline-flex; align-items:center; gap:4px; background:linear-gradient(135deg,#f59e0b,#f97316); color:#fff; font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px; margin-left:6px}
+  .premium-cta{background:linear-gradient(135deg,#111827,#1f2937); color:#fff; border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+  .premium-cta h3{margin:0 0 6px; font-size:16px}
+  .premium-cta ul{margin:8px 0 14px; padding-left:18px; font-size:13px; opacity:.9}
+  .premium-cta li{margin:3px 0}
+  .blur-lock{filter:blur(5px); pointer-events:none; user-select:none}
+  .lock-overlay{position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:16px}
+  .lock-overlay .box{background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow)}
+  .lock-overlay b{font-size:14px}
+  .lock-overlay p{font-size:12px; color:var(--muted); margin:4px 0 10px}
+  /* Toast */
+  .toast{position:fixed; bottom:118px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:600; z-index:80; opacity:0; transition:.3s; max-width:90%; text-align:center}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  .tiny{font-size:11px; color:var(--muted)}
+  .badge-soft{background:var(--green-l); color:var(--green-d); font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px}
+  .badge-amber{background:#fef3c7; color:#b45309; font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="logo">🛒</span>
+      <div>
+        <h1>MiDespensa IA</h1>
+        <small>Sé qué tengo, qué necesito y cuánto gasto</small>
+      </div>
+      <span id="planPill" class="plan-pill" onclick="togglePremium()">Gratis</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ PANTALLA 1: MI COCINA ============ -->
+    <section id="scr-cocina" class="screen active">
+      <div class="grid2">
+        <div class="stat accent-green">
+          <div class="lbl">📅 Esta semana</div>
+          <div class="val" id="s-week">$0</div>
+          <div class="sub" id="s-week-sub">0 compras</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">🗓️ Este mes</div>
+          <div class="val" id="s-month">$0</div>
+          <div class="sub" id="s-month-sub">0 productos</div>
+        </div>
+      </div>
+
+      <!-- Presupuesto -->
+      <h2 class="section">💰 Presupuesto mensual <span class="muted" onclick="openBudget()" style="cursor:pointer;text-decoration:underline">Editar</span></h2>
+      <div class="card budget">
+        <div class="row"><span class="tiny">Gastado</span><span class="tiny">Presupuesto</span></div>
+        <div class="row"><b id="b-spent" style="font-size:18px">$0</b><b id="b-total" style="font-size:18px">$0</b></div>
+        <div class="bar" id="b-bar"><span id="b-fill" style="width:0%"></span></div>
+        <div class="legend"><span id="b-pct">0% usado</span><span id="b-left">$0 disponible</span></div>
+      </div>
+
+      <!-- Por acabarse -->
+      <h2 class="section">⏳ Posiblemente por acabarse <span class="lock-badge" id="lock-low" style="display:none">PRO</span></h2>
+      <div class="card" id="lowStock"></div>
+
+      <!-- Próxima compra -->
+      <h2 class="section">🧾 Próxima compra</h2>
+      <div class="card" id="nextBuy"></div>
+
+      <div class="btn-row">
+        <button class="btn primary" onclick="quickAdd()">➕ Agregar compra</button>
+        <button class="btn dark" onclick="prepareNextPurchase()">✨ Preparar compra</button>
+      </div>
+      <p class="tiny" style="text-align:center;margin:12px 4px 4px">"Preparar mi próxima compra" revisa tu historial y sugiere lo que probablemente hace falta.</p>
+    </section>
+
+    <!-- ============ PANTALLA 2: LISTA DE COMPRAS ============ -->
+    <section id="scr-lista" class="screen">
+      <div class="grid2" style="margin-bottom:4px">
+        <div class="stat">
+          <div class="lbl">🧮 Estimado</div>
+          <div class="val" id="l-est">$0</div>
+          <div class="sub" id="l-count">0 productos</div>
+        </div>
+        <div class="stat accent-green">
+          <div class="lbl">✅ Gasto real</div>
+          <div class="val" id="l-real">$0</div>
+          <div class="sub" id="l-bought">0 comprados</div>
+        </div>
+      </div>
+
+      <h2 class="section">🛍️ Lista de compras <span class="muted" id="l-market"></span></h2>
+      <div class="cat-scroll" id="catFilter"></div>
+      <div id="listContainer"></div>
+
+      <div class="btn-row" style="grid-template-columns:1fr">
+        <button class="btn soft" onclick="openProductModal()">➕ Agregar producto</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" onclick="clearBought()">🧹 Quitar comprados</button>
+        <button class="btn primary" onclick="finishPurchase()">💾 Guardar compra</button>
+      </div>
+      <p class="tiny" style="text-align:center;margin:12px 4px 4px">Al guardar, los productos marcados como comprados pasan a tu historial y alimentan la memoria inteligente.</p>
+    </section>
+
+    <!-- ============ PANTALLA 3: HISTORIAL Y DESPENSA ============ -->
+    <section id="scr-historial" class="screen">
+      <div class="grid2">
+        <div class="stat"><div class="lbl">📅 Semana</div><div class="val" id="h-week">$0</div></div>
+        <div class="stat"><div class="lbl">🗓️ Mes</div><div class="val" id="h-month">$0</div></div>
+      </div>
+
+      <h2 class="section">🥫 Tu despensa · productos más comprados</h2>
+      <div class="card" id="topProducts"></div>
+
+      <h2 class="section">📈 Comparación de precios <span class="lock-badge" id="lock-price" style="display:none">PRO</span></h2>
+      <div class="card" id="priceCompare"></div>
+
+      <h2 class="section">🧠 Probablemente hace falta <span class="lock-badge" id="lock-need" style="display:none">PRO</span></h2>
+      <div class="card" id="likelyNeed"></div>
+
+      <h2 class="section">🕘 Compras anteriores</h2>
+      <div class="card" id="historyList"></div>
+    </section>
+  </main>
+
+  <!-- FAB (solo en Lista) -->
+  <button class="fab" id="fab" onclick="openProductModal()">＋</button>
+
+  <!-- Bottom nav -->
+  <nav class="tabs">
+    <button id="tab-cocina" class="active" onclick="go('cocina')"><span class="ti">🏠</span>Mi Cocina</button>
+    <button id="tab-lista" onclick="go('lista')"><span class="ti">🛒</span>Lista</button>
+    <button id="tab-historial" onclick="go('historial')"><span class="ti">📊</span>Historial</button>
+  </nav>
+</div>
+
+<!-- ===== Modal: Producto ===== -->
+<div class="modal-bg" id="productModal">
+  <div class="modal">
+    <div class="grab"></div>
+    <h3 id="pm-title">Agregar producto</h3>
+    <p class="tiny" id="pm-hint">Rellena los datos. Solo el nombre es obligatorio.</p>
+    <input type="hidden" id="pm-id" />
+    <label class="f">Nombre del producto</label>
+    <input class="f" id="pm-name" list="prodSuggestions" placeholder="Ej. Leche, Arroz, Manzanas…" autocomplete="off" />
+    <datalist id="prodSuggestions"></datalist>
+
+    <label class="f">Categoría</label>
+    <div class="cat-picker" id="pm-cats"></div>
+
+    <div class="two">
+      <div>
+        <label class="f">Cantidad</label>
+        <input class="f" id="pm-qty" type="number" min="1" step="1" value="1" inputmode="numeric" />
+      </div>
+      <div>
+        <label class="f">Precio unitario</label>
+        <input class="f" id="pm-price" type="number" min="0" step="0.01" placeholder="0.00" inputmode="decimal" />
+      </div>
+    </div>
+
+    <label class="f">Supermercado</label>
+    <input class="f" id="pm-market" list="marketSuggestions" placeholder="Ej. Mercadona, Walmart…" autocomplete="off" />
+    <datalist id="marketSuggestions"></datalist>
+
+    <div class="btn-row" style="margin-top:18px">
+      <button class="btn ghost" onclick="closeModal('productModal')">Cancelar</button>
+      <button class="btn primary" onclick="saveProduct()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Presupuesto ===== -->
+<div class="modal-bg" id="budgetModal">
+  <div class="modal">
+    <div class="grab"></div>
+    <h3>Presupuesto mensual</h3>
+    <p class="tiny">Define cuánto quieres gastar en supermercado este mes.</p>
+    <label class="f">Monto ($)</label>
+    <input class="f" id="bm-val" type="number" min="0" step="1" inputmode="decimal" />
+    <div class="btn-row" style="margin-top:18px">
+      <button class="btn ghost" onclick="closeModal('budgetModal')">Cancelar</button>
+      <button class="btn primary" onclick="saveBudget()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Preparar próxima compra ===== -->
+<div class="modal-bg" id="prepModal">
+  <div class="modal">
+    <div class="grab"></div>
+    <h3>✨ Preparar mi próxima compra</h3>
+    <p class="tiny">Según tu historial, esto es lo que probablemente necesitas. Ajusta cantidades, quita o agrega productos.</p>
+    <div id="prepList" style="margin-top:12px"></div>
+    <div class="card" style="margin:14px 0; display:flex; justify-content:space-between; align-items:center">
+      <span class="tiny">Gasto estimado (según precios anteriores)</span>
+      <b id="prepTotal" style="font-size:18px; color:var(--green-d)">$0</b>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" onclick="closeModal('prepModal')">Cerrar</button>
+      <button class="btn primary" onclick="acceptPrepared()">✅ Agregar a mi lista</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Premium ===== -->
+<div class="modal-bg" id="premModal">
+  <div class="modal">
+    <div class="grab"></div>
+    <h3>⭐ MiDespensa Premium</h3>
+    <p class="tiny">Desbloquea el asistente inteligente completo.</p>
+    <div class="grid2" style="margin:14px 0">
+      <div class="card">
+        <b>Gratis</b>
+        <ul style="font-size:12px; color:var(--muted); padding-left:16px; margin:8px 0 0">
+          <li>Listas de compras</li>
+          <li>Historial básico</li>
+          <li>Registro de precios</li>
+          <li>Control básico de gastos</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:var(--green)">
+        <b style="color:var(--green-d)">Premium ⭐</b>
+        <ul style="font-size:12px; padding-left:16px; margin:8px 0 0">
+          <li>Memoria inteligente</li>
+          <li>Sugerencias automáticas</li>
+          <li>Estadísticas avanzadas</li>
+          <li>Lista familiar</li>
+          <li>Escaneo de tickets</li>
+          <li>Comparación de precios</li>
+          <li>Recetas según despensa</li>
+        </ul>
+      </div>
+    </div>
+    <button class="btn primary" onclick="togglePremium()" id="premBtn">Probar Premium (demo)</button>
+    <button class="btn ghost" style="margin-top:10px" onclick="closeModal('premModal')">Ahora no</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   MiDespensa IA — MVP funcional (HTML/CSS/JS, sin librerías)
+   Persistencia y "memoria del usuario" simuladas con localStorage.
+   ========================================================= */
+
+/* ---------- Categorías ---------- */
+const CATEGORIES = [
+  {id:'frutas',    name:'Frutas',    icon:'🍎', color:'#ef4444'},
+  {id:'verduras',  name:'Verduras',  icon:'🥦', color:'#22c55e'},
+  {id:'carnes',    name:'Carnes',    icon:'🥩', color:'#e11d48'},
+  {id:'lacteos',   name:'Lácteos',   icon:'🥛', color:'#3b82f6'},
+  {id:'despensa',  name:'Despensa',  icon:'🥫', color:'#f59e0b'},
+  {id:'bebidas',   name:'Bebidas',   icon:'🧃', color:'#06b6d4'},
+  {id:'limpieza',  name:'Limpieza',  icon:'🧽', color:'#8b5cf6'},
+  {id:'higiene',   name:'Higiene',   icon:'🧴', color:'#ec4899'},
+  {id:'congelados',name:'Congelados',icon:'🧊', color:'#0ea5e9'},
+  {id:'otros',     name:'Otros',     icon:'📦', color:'#64748b'},
+];
+const catById = id => CATEGORIES.find(c=>c.id===id) || CATEGORIES[CATEGORIES.length-1];
+
+/* ---------- Estado ---------- */
+const STORE_KEY = 'midespensa_v1';
+let state = loadState();
+let activeCatFilter = 'todas';
+let selectedCat = 'despensa';
+
+function defaultState(){
+  return { list:[], history:[], memory:{}, budget:300, premium:false, dismissed:[] };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const s = JSON.parse(raw); return Object.assign(defaultState(), s); }
+  }catch(e){ console.warn('estado corrupto, reiniciando', e); }
+  const seeded = seedDemo();
+  return seeded;
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+/* ---------- Utilidades ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const DAY = 86400000;
+function money(n){
+  n = Number(n)||0;
+  return '$' + n.toLocaleString('es-ES',{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function daysBetween(a,b){ return Math.round((b-a)/DAY); }
+function fmtDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-ES',{day:'2-digit', month:'short'});
+}
+function startOfWeek(){ const d=new Date(); const day=(d.getDay()+6)%7; d.setHours(0,0,0,0); d.setDate(d.getDate()-day); return d.getTime(); }
+function startOfMonth(){ const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- Datos demo (para que la app se sienta "real" al abrir) ---------- */
+function seedDemo(){
+  const s = defaultState();
+  const now = Date.now();
+  const P = (name,category,qty,price,market,daysAgo)=>({
+    name, category, qty, price, market, date:new Date(now - daysAgo*DAY).toISOString()
+  });
+  // Compras históricas (varias semanas) para alimentar memoria y estadísticas
+  const purchases = [
+    { daysAgo:28, market:'Mercadona', items:[P('Leche','lacteos',2,1.10,'Mercadona',28),P('Pan','despensa',1,1.20,'Mercadona',28),P('Manzanas','frutas',6,2.40,'Mercadona',28),P('Arroz','despensa',1,3.80,'Mercadona',28),P('Detergente','limpieza',1,6.50,'Mercadona',28)] },
+    { daysAgo:21, market:'Mercadona', items:[P('Leche','lacteos',2,1.10,'Mercadona',21),P('Pan','despensa',1,1.20,'Mercadona',21),P('Pollo','carnes',1,5.90,'Mercadona',21),P('Tomates','verduras',5,1.80,'Mercadona',21)] },
+    { daysAgo:14, market:'Carrefour', items:[P('Leche','lacteos',2,1.20,'Carrefour',14),P('Pan','despensa',1,1.30,'Carrefour',14),P('Manzanas','frutas',6,2.60,'Carrefour',14),P('Huevos','lacteos',12,2.10,'Carrefour',14),P('Café','bebidas',1,4.20,'Carrefour',14)] },
+    { daysAgo:7,  market:'Mercadona', items:[P('Leche','lacteos',2,1.15,'Mercadona',7),P('Pan','despensa',1,1.25,'Mercadona',7),P('Pollo','carnes',1,6.10,'Mercadona',7),P('Arroz','despensa',1,4.20,'Mercadona',7),P('Papel higiénico','higiene',1,4.90,'Mercadona',7)] },
+  ];
+  purchases.forEach(p=>{
+    const total = p.items.reduce((a,i)=>a + i.price*i.qty, 0);
+    s.history.push({ id:uid(), date:new Date(now - p.daysAgo*DAY).toISOString(), market:p.market, total, items:p.items });
+    p.items.forEach(i=>updateMemory(s, i));
+  });
+  // Un par de productos ya en la lista actual
+  s.list = [
+    { id:uid(), name:'Yogur', category:'lacteos', qty:4, price:0.85, market:'Mercadona', bought:false },
+    { id:uid(), name:'Plátanos', category:'frutas', qty:6, price:0, market:'', bought:false },
+  ];
+  return s;
+}
+
+/* ---------- Memoria inteligente ---------- */
+function memKey(name){ return name.trim().toLowerCase(); }
+function updateMemory(st, item){
+  const k = memKey(item.name);
+  const m = st.memory[k] || { name:item.name, category:item.category, timesBought:0, prices:[], dates:[] };
+  m.name = item.name; m.category = item.category || m.category;
+  m.timesBought += 1;
+  m.dates.push(item.date);
+  m.dates.sort();
+  const unit = item.qty>0 ? item.price/item.qty : item.price;
+  m.prices.push({ price:item.price, unit, market:item.market||'', date:item.date });
+  st.memory[k] = m;
+}
+function avgInterval(m){
+  if(!m.dates || m.dates.length<2) return null;
+  const ds = m.dates.map(d=>new Date(d).getTime()).sort((a,b)=>a-b);
+  let sum=0; for(let i=1;i<ds.length;i++) sum += (ds[i]-ds[i-1]);
+  return Math.round(sum/(ds.length-1)/DAY); // días
+}
+function lastPurchaseDate(m){ return m.dates.length ? new Date(m.dates[m.dates.length-1]).getTime() : 0; }
+function daysSinceLast(m){ const l=lastPurchaseDate(m); return l? daysBetween(l, Date.now()) : null; }
+
+/* Productos que "probablemente hacen falta": intervalo conocido y toca reponer */
+function likelyNeeded(){
+  const out = [];
+  Object.values(state.memory).forEach(m=>{
+    const iv = avgInterval(m);
+    const since = daysSinceLast(m);
+    if(iv==null || since==null) return;
+    if(state.dismissed.includes(memKey(m.name))) return;
+    if(state.list.some(i=>memKey(i.name)===memKey(m.name))) return; // ya en lista
+    const ratio = since / iv;
+    if(ratio >= 0.75){ // ya casi toca (o pasado)
+      out.push({ m, iv, since, ratio, urgent: ratio>=1 });
+    }
+  });
+  return out.sort((a,b)=>b.ratio-a.ratio);
+}
+function lastPrice(m){ return m.prices.length ? m.prices[m.prices.length-1].price : 0; }
+function prevPrice(m){ return m.prices.length>1 ? m.prices[m.prices.length-2].price : null; }
+function lastMarket(m){ for(let i=m.prices.length-1;i>=0;i--){ if(m.prices[i].market) return m.prices[i].market; } return ''; }
+function lastQtyOf(m){
+  // estima cantidad típica desde la última compra en historial
+  for(let h=state.history.length-1; h>=0; h--){
+    const it = state.history[h].items.find(i=>memKey(i.name)===memKey(m.name));
+    if(it) return it.qty;
+  }
+  return 1;
+}
+
+/* =========================================================
+   NAVEGACIÓN
+   ========================================================= */
+function go(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('scr-'+screen).classList.add('active');
+  document.getElementById('tab-'+screen).classList.add('active');
+  document.getElementById('fab').style.display = (screen==='lista') ? 'grid' : 'none';
+  window.scrollTo({top:0, behavior:'smooth'});
+  renderAll();
+}
+
+/* =========================================================
+   CÁLCULOS DE GASTOS
+   ========================================================= */
+function spentSince(ts){
+  return state.history.filter(h=>new Date(h.date).getTime()>=ts)
+    .reduce((a,h)=>a+h.total, 0);
+}
+function productsCountSince(ts){
+  return state.history.filter(h=>new Date(h.date).getTime()>=ts)
+    .reduce((a,h)=>a + h.items.reduce((x,i)=>x+i.qty,0), 0);
+}
+function purchasesCountSince(ts){
+  return state.history.filter(h=>new Date(h.date).getTime()>=ts).length;
+}
+
+/* =========================================================
+   PANTALLA 1 — MI COCINA
+   ========================================================= */
+function renderCocina(){
+  const week = spentSince(startOfWeek());
+  const month = spentSince(startOfMonth());
+  document.getElementById('s-week').textContent = money(week);
+  document.getElementById('s-week-sub').textContent = purchasesCountSince(startOfWeek()) + ' compras';
+  document.getElementById('s-month').textContent = money(month);
+  document.getElementById('s-month-sub').textContent = productsCountSince(startOfMonth()) + ' productos';
+
+  // Presupuesto
+  const budget = state.budget||0;
+  const pct = budget>0 ? Math.min(100, Math.round(month/budget*100)) : 0;
+  const left = budget - month;
+  document.getElementById('b-spent').textContent = money(month);
+  document.getElementById('b-total').textContent = money(budget);
+  document.getElementById('b-fill').style.width = pct + '%';
+  document.getElementById('b-pct').textContent = pct + '% usado';
+  document.getElementById('b-left').textContent = (left>=0? money(left)+' disponible' : money(Math.abs(left))+' excedido');
+  const bar = document.getElementById('b-bar');
+  bar.className = 'bar' + (pct>=100?' over':(pct>=80?' warn':''));
+
+  // Por acabarse (premium)
+  const lowEl = document.getElementById('lowStock');
+  const lockLow = document.getElementById('lock-low');
+  const needs = likelyNeeded();
+  if(!state.premium){
+    lockLow.style.display='inline-flex';
+    lowEl.innerHTML = premiumLock('Descubre qué se está por acabar según tu ritmo de consumo.');
+  }else{
+    lockLow.style.display='none';
+    if(needs.length===0){
+      lowEl.innerHTML = emptyBox('👍','Todo bajo control','No hay productos por acabarse por ahora.');
+    }else{
+      lowEl.innerHTML = needs.slice(0,4).map(n=>{
+        const c = catById(n.m.category);
+        return `<div class="sug">
+          <div class="ic" style="background:${c.color}22">${c.icon}</div>
+          <div class="txt">
+            <b>${esc(n.m.name)}</b>
+            <p>${n.urgent?'⚠️ ':''}Compras cada ${n.iv}d · pasaron ${n.since}d</p>
+          </div>
+          <div class="acts">
+            <button class="chip-btn add" onclick="addFromMemory('${memKey(n.m.name)}')">Agregar</button>
+            <button class="chip-btn" onclick="dismissNeed('${memKey(n.m.name)}')">No necesito</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Próxima compra
+  const nb = document.getElementById('nextBuy');
+  if(state.list.length===0){
+    nb.innerHTML = emptyBox('📝','Tu lista está vacía','Agrega productos o pulsa "Preparar compra".');
+  }else{
+    const est = state.list.reduce((a,i)=>a+i.price*i.qty,0);
+    const names = state.list.slice(0,6).map(i=>esc(i.name)).join(' · ');
+    nb.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+        <div><b>${state.list.length} productos</b><p class="tiny" style="margin:3px 0 0;max-width:230px">${names}${state.list.length>6?'…':''}</p></div>
+        <div style="text-align:right"><b style="font-size:18px;color:var(--green-d)">${money(est)}</b><p class="tiny" style="margin:2px 0 0">estimado</p></div>
+      </div>
+      <button class="btn soft" style="margin-top:12px" onclick="go('lista')">Ver mi lista →</button>`;
+  }
+}
+
+/* =========================================================
+   PANTALLA 2 — LISTA DE COMPRAS
+   ========================================================= */
+function renderCatFilter(){
+  const el = document.getElementById('catFilter');
+  const present = new Set(state.list.map(i=>i.category));
+  const chips = [{id:'todas',name:'Todas',icon:'🗂️'}]
+    .concat(CATEGORIES.filter(c=>present.has(c.id)));
+  el.innerHTML = chips.map(c=>`
+    <div class="cat-chip ${activeCatFilter===c.id?'active':''}" onclick="setCatFilter('${c.id}')">
+      <span>${c.icon}</span>${c.name}
+    </div>`).join('');
+}
+function setCatFilter(id){ activeCatFilter=id; renderLista(); }
+
+function renderLista(){
+  const est = state.list.reduce((a,i)=>a+i.price*i.qty,0);
+  const real = state.list.filter(i=>i.bought).reduce((a,i)=>a+i.price*i.qty,0);
+  document.getElementById('l-est').textContent = money(est);
+  document.getElementById('l-real').textContent = money(real);
+  document.getElementById('l-count').textContent = state.list.length + ' productos';
+  document.getElementById('l-bought').textContent = state.list.filter(i=>i.bought).length + ' comprados';
+  const markets = [...new Set(state.list.map(i=>i.market).filter(Boolean))];
+  document.getElementById('l-market').textContent = markets.length? '🏪 '+markets.join(', ') : '';
+
+  renderCatFilter();
+
+  const cont = document.getElementById('listContainer');
+  let items = state.list.slice();
+  if(activeCatFilter!=='todas') items = items.filter(i=>i.category===activeCatFilter);
+  // pendientes primero, comprados abajo
+  items.sort((a,b)=> (a.bought?1:0)-(b.bought?1:0));
+
+  if(items.length===0){
+    cont.innerHTML = emptyBox('🛒','Sin productos','Pulsa "Agregar producto" para empezar tu lista.');
+    return;
+  }
+  cont.innerHTML = items.map(i=>{
+    const c = catById(i.category);
+    const line = i.price>0 ? money(i.price*i.qty) : '—';
+    return `<div class="list-item ${i.bought?'done':''}">
+      <div class="check" onclick="toggleBought('${i.id}')">${i.bought?'✓':''}</div>
+      <div class="li-main">
+        <div class="name"><span class="cat-dot" style="background:${c.color}"></span>${esc(i.name)}</div>
+        <div class="meta">
+          <span>${c.icon} ${c.name}</span>
+          <span>× ${i.qty}</span>
+          ${i.market?`<span>🏪 ${esc(i.market)}</span>`:''}
+        </div>
+      </div>
+      <div class="li-price">
+        <b>${line}</b>
+        <div class="li-actions">
+          <button class="icon-btn" title="Editar" onclick="openProductModal('${i.id}')">✏️</button>
+          <button class="icon-btn" title="Eliminar" onclick="removeProduct('${i.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* CRUD productos de la lista */
+function openProductModal(id){
+  const m = document.getElementById('productModal');
+  buildCatPicker();
+  buildDatalists();
+  if(id){
+    const p = state.list.find(x=>x.id===id);
+    if(!p) return;
+    document.getElementById('pm-title').textContent='Editar producto';
+    document.getElementById('pm-id').value=p.id;
+    document.getElementById('pm-name').value=p.name;
+    document.getElementById('pm-qty').value=p.qty;
+    document.getElementById('pm-price').value=p.price||'';
+    document.getElementById('pm-market').value=p.market||'';
+    selectCat(p.category);
+  }else{
+    document.getElementById('pm-title').textContent='Agregar producto';
+    document.getElementById('pm-id').value='';
+    document.getElementById('pm-name').value='';
+    document.getElementById('pm-qty').value=1;
+    document.getElementById('pm-price').value='';
+    // hereda supermercado de la lista si hay uno
+    const mk = state.list.find(i=>i.market)?.market || '';
+    document.getElementById('pm-market').value=mk;
+    selectCat('despensa');
+  }
+  openModal('productModal');
+  setTimeout(()=>document.getElementById('pm-name').focus(), 250);
+}
+function buildCatPicker(){
+  document.getElementById('pm-cats').innerHTML = CATEGORIES.map(c=>`
+    <div class="cat-opt" data-cat="${c.id}" onclick="selectCat('${c.id}')">
+      <span>${c.icon}</span>${c.name}
+    </div>`).join('');
+}
+function selectCat(id){
+  selectedCat = id;
+  document.querySelectorAll('#pm-cats .cat-opt').forEach(o=>{
+    o.classList.toggle('sel', o.dataset.cat===id);
+  });
+}
+function buildDatalists(){
+  // sugerencias de productos (memoria) y supermercados
+  const prods = Object.values(state.memory).map(m=>m.name);
+  document.getElementById('prodSuggestions').innerHTML = prods.map(p=>`<option value="${esc(p)}">`).join('');
+  const markets = new Set();
+  Object.values(state.memory).forEach(m=>m.prices.forEach(p=>p.market&&markets.add(p.market)));
+  document.getElementById('marketSuggestions').innerHTML = [...markets].map(m=>`<option value="${esc(m)}">`).join('');
+}
+function saveProduct(){
+  const name = document.getElementById('pm-name').value.trim();
+  if(!name){ toast('Escribe el nombre del producto'); return; }
+  const qty = Math.max(1, parseInt(document.getElementById('pm-qty').value)||1);
+  const price = Math.max(0, parseFloat(document.getElementById('pm-price').value)||0);
+  const market = document.getElementById('pm-market').value.trim();
+  const id = document.getElementById('pm-id').value;
+  // autocompletar precio desde memoria si viene vacío
+  let finalPrice = price;
+  if(finalPrice===0){
+    const mem = state.memory[memKey(name)];
+    if(mem) finalPrice = +lastPrice(mem).toFixed(2);
+  }
+  if(id){
+    const p = state.list.find(x=>x.id===id);
+    Object.assign(p, {name, qty, price:finalPrice, market, category:selectedCat});
+    toast('Producto actualizado');
+  }else{
+    state.list.push({ id:uid(), name, category:selectedCat, qty, price:finalPrice, market, bought:false });
+    toast('Producto agregado ✅');
+  }
+  save(); closeModal('productModal'); renderAll();
+}
+function removeProduct(id){
+  state.list = state.list.filter(i=>i.id!==id);
+  save(); renderAll(); toast('Producto eliminado');
+}
+function toggleBought(id){
+  const p = state.list.find(i=>i.id===id);
+  if(!p) return;
+  p.bought = !p.bought;
+  if(p.bought && p.price===0){
+    const mem = state.memory[memKey(p.name)];
+    if(mem) p.price = lastPrice(mem);
+  }
+  save(); renderAll();
+}
+function clearBought(){
+  const n = state.list.filter(i=>i.bought).length;
+  if(n===0){ toast('No hay productos comprados'); return; }
+  state.list = state.list.filter(i=>!i.bought);
+  save(); renderAll(); toast(n+' producto(s) quitados');
+}
+
+/* Guardar compra -> historial + memoria */
+function finishPurchase(){
+  const bought = state.list.filter(i=>i.bought);
+  if(bought.length===0){ toast('Marca productos como comprados primero'); return; }
+  const now = new Date().toISOString();
+  const items = bought.map(i=>({ name:i.name, category:i.category, qty:i.qty, price:i.price, market:i.market, date:now }));
+  const total = items.reduce((a,i)=>a+i.price*i.qty,0);
+  const markets = [...new Set(items.map(i=>i.market).filter(Boolean))];
+  state.history.push({ id:uid(), date:now, market:markets.join(', ')||'—', total, items });
+  items.forEach(i=>updateMemory(state, i));
+  // quita comprados de la lista; deja pendientes
+  state.list = state.list.filter(i=>!i.bought);
+  // limpia "no necesito" para que vuelvan a sugerirse en el futuro
+  state.dismissed = [];
+  save();
+  toast('Compra guardada · '+money(total)+' 💚');
+  go('historial');
+}
+
+/* =========================================================
+   PANTALLA 3 — HISTORIAL Y DESPENSA
+   ========================================================= */
+function renderHistorial(){
+  document.getElementById('h-week').textContent = money(spentSince(startOfWeek()));
+  document.getElementById('h-month').textContent = money(spentSince(startOfMonth()));
+
+  // Más comprados
+  const mems = Object.values(state.memory).sort((a,b)=>b.timesBought-a.timesBought);
+  const topEl = document.getElementById('topProducts');
+  if(mems.length===0){
+    topEl.innerHTML = emptyBox('🥫','Aún sin historial','Guarda tu primera compra para llenar tu despensa.');
+  }else{
+    topEl.innerHTML = mems.slice(0,6).map(m=>{
+      const c = catById(m.category);
+      const iv = avgInterval(m);
+      const since = daysSinceLast(m);
+      return `<div class="mem">
+        <div class="ic" style="background:${c.color}22">${c.icon}</div>
+        <div class="info">
+          <b>${esc(m.name)}</b>
+          <p>Comprado ${m.timesBought}× · último ${money(lastPrice(m))} · ${lastMarket(m)||'—'}</p>
+          <p class="tiny">📅 Última: ${fmtDate(m.dates[m.dates.length-1])}${iv?` · cada ~${iv}d`:''}${since!=null?` · hace ${since}d`:''}</p>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Comparación de precios (premium)
+  const pc = document.getElementById('priceCompare');
+  const lockP = document.getElementById('lock-price');
+  const withHistory = mems.filter(m=>m.prices.length>=2);
+  if(!state.premium){
+    lockP.style.display='inline-flex';
+    pc.innerHTML = premiumLock('Compara el precio actual con el anterior y detecta subidas.');
+  }else{
+    lockP.style.display='none';
+    if(withHistory.length===0){
+      pc.innerHTML = emptyBox('📈','Sin comparaciones aún','Compra un producto 2+ veces para ver su evolución.');
+    }else{
+      pc.innerHTML = withHistory.slice(0,6).map(m=>{
+        const cur = lastPrice(m), prev = prevPrice(m);
+        const diff = +(cur-prev).toFixed(2);
+        const cls = diff>0?'up':(diff<0?'down':'flat');
+        const arrow = diff>0?'▲':(diff<0?'▼':'▬');
+        const c = catById(m.category);
+        return `<div class="mem">
+          <div class="ic" style="background:${c.color}22">${c.icon}</div>
+          <div class="info">
+            <b>${esc(m.name)}</b>
+            <p>Antes ${money(prev)} → Ahora ${money(cur)} · 🏪 ${lastMarket(m)||'—'}</p>
+          </div>
+          <span class="trend ${cls}">${arrow} ${diff>=0?'+':'-'}${money(Math.abs(diff))}</span>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Probablemente hace falta (premium)
+  const ln = document.getElementById('likelyNeed');
+  const lockN = document.getElementById('lock-need');
+  const needs = likelyNeeded();
+  if(!state.premium){
+    lockN.style.display='inline-flex';
+    ln.innerHTML = premiumLock('Sugerencias automáticas según tu frecuencia de compra.');
+  }else{
+    lockN.style.display='none';
+    if(needs.length===0){
+      ln.innerHTML = emptyBox('✅','Nada urgente','No pareces necesitar reponer nada ahora mismo.');
+    }else{
+      ln.innerHTML = needs.map(n=>{
+        const c = catById(n.m.category);
+        return `<div class="sug">
+          <div class="ic" style="background:${c.color}22">${c.icon}</div>
+          <div class="txt">
+            <b>${esc(n.m.name)}</b>
+            <p>Normalmente compras ${esc(n.m.name.toLowerCase())} cada ${n.iv} días y han pasado ${n.since}.</p>
+          </div>
+          <div class="acts">
+            <button class="chip-btn add" onclick="addFromMemory('${memKey(n.m.name)}')">Agregar</button>
+            <button class="chip-btn" onclick="dismissNeed('${memKey(n.m.name)}')">No</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Compras anteriores
+  const hl = document.getElementById('historyList');
+  if(state.history.length===0){
+    hl.innerHTML = emptyBox('🕘','Sin compras aún','Tu historial aparecerá aquí.');
+  }else{
+    const sorted = state.history.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+    hl.innerHTML = sorted.map(h=>{
+      const d = new Date(h.date);
+      const names = h.items.map(i=>esc(i.name)).join(', ');
+      return `<div class="hist">
+        <div class="d">${d.getDate()}<small>${d.toLocaleDateString('es-ES',{month:'short'})}</small></div>
+        <div class="info">
+          <b>${h.items.length} productos · 🏪 ${esc(h.market)}</b>
+          <p>${names}</p>
+        </div>
+        <div class="tot">${money(h.total)}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+/* =========================================================
+   MEMORIA → ACCIONES
+   ========================================================= */
+function addFromMemory(key){
+  const m = state.memory[key];
+  if(!m) return;
+  if(state.list.some(i=>memKey(i.name)===key)){ toast('Ya está en tu lista'); return; }
+  state.list.push({
+    id:uid(), name:m.name, category:m.category,
+    qty:lastQtyOf(m), price:lastPrice(m), market:lastMarket(m), bought:false
+  });
+  save(); renderAll(); toast(m.name+' agregado a tu lista ✅');
+}
+function dismissNeed(key){
+  if(!state.dismissed.includes(key)) state.dismissed.push(key);
+  save(); renderAll(); toast('Ok, no lo sugeriremos por ahora');
+}
+
+/* =========================================================
+   PREPARAR MI PRÓXIMA COMPRA
+   ========================================================= */
+let prepItems = [];
+function prepareNextPurchase(){
+  if(!state.premium){
+    toast('✨ Función Premium'); openModal('premModal'); return;
+  }
+  const needs = likelyNeeded();
+  if(needs.length===0){
+    toast('No hay sugerencias por ahora; ¡vas al día! 👍');
+    return;
+  }
+  prepItems = needs.map(n=>({
+    key:memKey(n.m.name), name:n.m.name, category:n.m.category,
+    qty:lastQtyOf(n.m), price:lastPrice(n.m), market:lastMarket(n.m), keep:true
+  }));
+  renderPrep();
+  openModal('prepModal');
+}
+function renderPrep(){
+  const cont = document.getElementById('prepList');
+  cont.innerHTML = prepItems.map((it,idx)=>{
+    const c = catById(it.category);
+    return `<div class="list-item" style="${it.keep?'':'opacity:.45'}">
+      <div class="li-main">
+        <div class="name"><span class="cat-dot" style="background:${c.color}"></span>${esc(it.name)}</div>
+        <div class="meta"><span>${c.icon} ${c.name}</span><span>${money(it.price)} c/u</span></div>
+      </div>
+      <div class="li-price" style="display:flex;align-items:center;gap:6px">
+        <button class="icon-btn" onclick="prepQty(${idx},-1)">➖</button>
+        <b style="min-width:20px;text-align:center">${it.qty}</b>
+        <button class="icon-btn" onclick="prepQty(${idx},1)">➕</button>
+        <button class="icon-btn" onclick="prepToggle(${idx})">${it.keep?'🗑️':'↩️'}</button>
+      </div>
+    </div>`;
+  }).join('');
+  const total = prepItems.filter(i=>i.keep).reduce((a,i)=>a+i.price*i.qty,0);
+  document.getElementById('prepTotal').textContent = money(total);
+}
+function prepQty(idx,delta){ prepItems[idx].qty = Math.max(1, prepItems[idx].qty+delta); renderPrep(); }
+function prepToggle(idx){ prepItems[idx].keep = !prepItems[idx].keep; renderPrep(); }
+function acceptPrepared(){
+  const chosen = prepItems.filter(i=>i.keep);
+  if(chosen.length===0){ toast('No hay productos seleccionados'); return; }
+  let added=0;
+  chosen.forEach(it=>{
+    if(state.list.some(i=>memKey(i.name)===it.key)) return;
+    state.list.push({ id:uid(), name:it.name, category:it.category, qty:it.qty, price:it.price, market:it.market, bought:false });
+    added++;
+  });
+  save(); closeModal('prepModal'); go('lista');
+  toast(added+' producto(s) agregados a tu lista ✨');
+}
+
+/* =========================================================
+   PRESUPUESTO / PREMIUM / QUICK ADD
+   ========================================================= */
+function openBudget(){ document.getElementById('bm-val').value = state.budget; openModal('budgetModal'); }
+function saveBudget(){
+  const v = Math.max(0, parseFloat(document.getElementById('bm-val').value)||0);
+  state.budget = v; save(); closeModal('budgetModal'); renderAll(); toast('Presupuesto actualizado');
+}
+function quickAdd(){ go('lista'); setTimeout(()=>openProductModal(), 320); }
+
+function togglePremium(){
+  state.premium = !state.premium;
+  save();
+  const pill = document.getElementById('planPill');
+  pill.textContent = state.premium?'⭐ Premium':'Gratis';
+  pill.classList.toggle('pro', state.premium);
+  document.getElementById('premBtn').textContent = state.premium?'✓ Premium activo (desactivar)':'Probar Premium (demo)';
+  closeModal('premModal');
+  toast(state.premium?'⭐ Premium activado — funciones inteligentes desbloqueadas':'Modo Gratis');
+  renderAll();
+}
+
+/* =========================================================
+   HELPERS UI
+   ========================================================= */
+function esc(s){ return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function emptyBox(icon,title,sub){
+  return `<div class="empty"><span class="big">${icon}</span><b>${title}</b><br><span class="tiny">${sub}</span></div>`;
+}
+function premiumLock(text){
+  return `<div class="locked">
+    <div class="blur-lock">
+      <div class="sug"><div class="ic">🔒</div><div class="txt"><b>Producto ejemplo</b><p>Dato inteligente oculto</p></div></div>
+      <div class="sug"><div class="ic">🔒</div><div class="txt"><b>Producto ejemplo</b><p>Dato inteligente oculto</p></div></div>
+    </div>
+    <div class="lock-overlay"><div class="box">
+      <b>⭐ Función Premium</b>
+      <p>${text}</p>
+      <button class="btn primary sm" onclick="openModal('premModal')">Desbloquear</button>
+    </div></div>
+  </div>`;
+}
+function openModal(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+// cerrar modal al tocar fondo
+document.querySelectorAll('.modal-bg').forEach(bg=>{
+  bg.addEventListener('click', e=>{ if(e.target===bg) closeModal(bg.id); });
+});
+
+/* =========================================================
+   RENDER GLOBAL
+   ========================================================= */
+function renderAll(){
+  renderCocina();
+  renderLista();
+  renderHistorial();
+  // sincroniza pill de plan
+  const pill = document.getElementById('planPill');
+  pill.textContent = state.premium?'⭐ Premium':'Gratis';
+  pill.classList.toggle('pro', state.premium);
+}
+
+/* init */
+renderAll();
+</script>
+</body>
+</html>
